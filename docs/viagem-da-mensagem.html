@@ -317,7 +317,7 @@ const volta = (resposta, transfere) => [
   {n: ["cw"], e: ["cw-con"], tec: "cw_volta", onde: "Chatwoot", t: transfere ? "A conversa vai para os atendentes" : "O Chatwoot guarda a resposta",
    d: transfere
      ? `<p>A conversa aparece como <b>Aberta</b> no painel dos atendentes do Chatwoot, com todo o histórico. Para voltar a falar com o bot, o cidadão começa uma conversa nova (botão Nova conversa do painel).</p>`
-     : `<p>A resposta fica gravada na conversa, assinada pela Lia, o agente-bot.</p>`, ia: false,
+     : `<p>A resposta fica gravada na conversa, assinada pelo Lio, o agente-bot.</p>`, ia: false,
    x: transfere ? `conversa 42: status "pending" → "open"\n(o webhook do bot não dispara mais nela)` : `conversa 42: status continua "pending"`},
   {n: ["nav"], e: ["painel-cw", "nav-painel"], tec: "nav_volta", onde: "Websocket /cable → balão", t: "A resposta aparece no balão",
    d: `<p>O Chatwoot avisa o balão pelo websocket <code>/cable</code>, também repassado pelo painel. A mensagem aparece na hora, sem recarregar.</p>`, ia: false,
@@ -326,7 +326,7 @@ const volta = (resposta, transfere) => [
 
 // ---------- cenários ----------
 const R = {
-  saud: "Olá! Sou a Lia, assistente virtual do atendimento do STJ (laboratório, dados fictícios).\nPosso ajudar com processos, certidões, acesso aos sistemas, informações e ouvidoria.\nNão dou orientação jurídica. Usamos seus dados só para este atendimento.\nDigite ATENDENTE a qualquer momento para falar com uma pessoa.",
+  saud: "Olá! Sou o Lio, assistente virtual do atendimento do STJ (laboratório, dados fictícios).\nPosso ajudar com processos, certidões, acesso aos sistemas, informações e ouvidoria.\nNão dou orientação jurídica. Usamos seus dados só para este atendimento.\nDigite ATENDENTE a qualquer momento para falar com uma pessoa.",
   recusa: "Posso ajudar apenas com serviços do Superior Tribunal de Justiça: processos, certidões, acesso aos sistemas, informações de atendimento e ouvidoria. Sobre qual desses assuntos você precisa de ajuda?",
   atend: "Certo! Vou transferir você para um atendente, com o histórico desta conversa. [ATENDENTE]",
   cert: "1. Envie o pedido por e-mail à Secretaria Judiciária, informando o nome completo da parte.\n2. Diga se quer a certidão só de processos ativos ou de processos ativos e baixados.\n3. Aguarde: o STJ faz a pesquisa e envia a certidão para o seu e-mail.\n4. Se precisar, valide a autenticidade da certidão no portal do STJ.\n\nAtenção: a certidão não é emitida a partir do CPF ou do CNPJ.\nFonte oficial: https://cartadeservicos.stj.jus.br/processos/certidoes/",
@@ -343,8 +343,8 @@ const CENARIOS = [
      d: `<p>Sem IA e sem embedding: o Dify compara as palavras da pergunta com o índice de palavras-chave dos 5 artigos e pega os 2 com mais palavras em comum. Cada artigo é um trecho inteiro.</p>`, ia: false,
      x: `busca: "como emito uma certidão?"  (keyword_search, top_k = 2)\n\n1. 01-certidao-negativa.md\n   "Como pedir uma certidão negativa (nada consta) no STJ …"\n2. 05-andamento-do-processo.md\n   (segundo colocado; vai junto mesmo sendo fraco: não há nota mínima)`},
     {n: ["llm", "groq"], e: ["base-llm", "llm-groq"], onde: "Dify · Redigir resposta → Groq", t: "O modelo escreve a resposta",
-     d: `<p>O texto dos 2 artigos entra no lugar de <code>{{#context#}}</code> na instrução da Lia. A instrução manda responder <b>só</b> com o que está no contexto, em até 5 passos, e terminar com a Fonte oficial. O modelo recebe texto, nunca vetores.</p>`, ia: true,
-     x: `[system]\nVocê é a Lia, assistente virtual do atendimento do STJ.\nResponda SOMENTE com o que está escrito no CONTEXTO abaixo…\nSe o CONTEXTO não responder à pergunta, diga exatamente:\n"Não encontrei essa informação. Quer falar com um atendente?"\n\nCONTEXTO:\n# Como pedir uma certidão negativa (nada consta) no STJ …\n\n[user]\ncomo emito uma certidão?`},
+     d: `<p>O texto dos 2 artigos entra no lugar de <code>{{#context#}}</code> na instrução do Lio. A instrução manda responder <b>só</b> com o que está no contexto, em até 5 passos, e terminar com a Fonte oficial. O modelo recebe texto, nunca vetores.</p>`, ia: true,
+     x: `[system]\nVocê é o Lio, assistente virtual do atendimento do STJ.\nResponda SOMENTE com o que está escrito no CONTEXTO abaixo…\nSe o CONTEXTO não responder à pergunta, diga exatamente:\n"Não encontrei essa informação. Quer falar com um atendente?"\n\nCONTEXTO:\n# Como pedir uma certidão negativa (nada consta) no STJ …\n\n[user]\ncomo emito uma certidão?`},
     {n: ["respllm"], e: ["llm-respllm"], onde: "Dify · nó de resposta", t: "O Dify devolve o texto",
      d: `<p>O nó de resposta pega o texto do modelo (<code>{{#llm.text#}}</code>) e o Dify devolve tudo ao conector numa resposta HTTP.</p>`, ia: false,
      x: `{"answer": "1. Envie o pedido por e-mail…",\n "conversation_id": "c1a9…",\n "metadata": {"usage": {"total_tokens": 1121}}}`},
@@ -445,7 +445,7 @@ const TEC = {
            "O websocket <code>/cable</code> é repassado à parte, com a biblioteca websockets. O cabeçalho <code>Origin</code> é trocado pelo endereço interno, porque o Chatwoot só aceita websocket vindo do próprio endereço.",
            "Por que existe: no Codespaces, o aviso “You are about to access a development port” grava um cookie <code>Partitioned</code>, que só vale na aba em que foi aceito. Um iframe direto da porta 3000 ficava preso nesse aviso, invisível."],
   cw: ["Chatwoot 4.18, em Ruby on Rails. Contêineres: <code>rails</code> (site, API e websocket), <code>sidekiq</code> (tarefas em fila), <code>postgres</code> (dados) e <code>redis</code> (filas e cache).",
-       "A caixa “Chat on-line” (canal Website) tem o agente-bot “Lia” ligado. Os dois são criados pelo <code>seed_kit.rb</code>, com <code>outgoing_url = http://conector:8000/webhook</code>.",
+       "A caixa “Chat on-line” (canal Website) tem o agente-bot “Lio” ligado. Os dois são criados pelo <code>seed_kit.rb</code>, com <code>outgoing_url = http://conector:8000/webhook</code>.",
        "Conversa nova numa caixa com bot começa como <code>pending</code>. O Chatwoot só manda os eventos ao bot enquanto ela está nesse estado.",
        "Quem envia o webhook é o sidekiq. O kit liga <code>SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true</code>: sem isso, o Chatwoot recusa mandar webhook para um endereço da rede interna, como proteção contra SSRF."],
   con: ["Contêiner <code>conector</code>: FastAPI na porta 8000.",
@@ -508,7 +508,7 @@ const TEC = {
               "Transferência: <code>POST …/toggle_status</code> com <code>{\"status\": \"open\"}</code>.",
               "Anota em <code>config/robo.json</code> a hora da última resposta boa e o histórico das últimas 30 perguntas. É o que o painel e o Diagnóstico leem."],
   cw_volta: ["Estados da conversa: <code>pending</code> (com o bot), <code>open</code> (com humanos) e <code>resolved</code> (encerrada).",
-             "A resposta é gravada como <code>outgoing</code>, com a Lia como remetente. O Chatwoot não manda ao bot as mensagens que o próprio bot escreveu."],
+             "A resposta é gravada como <code>outgoing</code>, com o Lio como remetente. O Chatwoot não manda ao bot as mensagens que o próprio bot escreveu."],
   nav_volta: ["O Chatwoot transmite o evento <code>message.created</code> pelo ActionCable, o websocket do Rails, no canal do contato, identificado por um <code>pubsub_token</code>.",
               "O widget recebe o evento e mostra a mensagem. O caminho passa pelo <code>/cable</code> do painel.",
               "Se o websocket cair, o widget reconecta sozinho e busca as mensagens que faltaram."],

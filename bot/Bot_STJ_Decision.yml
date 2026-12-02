@@ -419,7 +419,7 @@ workflow:
     - data:
         type: answer
         title: 'Resposta: boas-vindas'
-        answer: 'Olá! Sou a Lia, assistente virtual do atendimento do STJ (laboratório, dados fictícios).
+        answer: 'Olá! Sou o Lio, assistente virtual do atendimento do STJ (laboratório, dados fictícios).
 
           Posso ajudar com processos, certidões, acesso aos sistemas, informações e ouvidoria.
 
@@ -527,7 +527,7 @@ workflow:
           - result
         prompt_template:
         - role: system
-          text: 'Você é a Lia, assistente virtual do atendimento do Superior Tribunal de Justiça (STJ).
+          text: 'Você é o Lio, assistente virtual do atendimento do Superior Tribunal de Justiça (STJ).
 
             Responda SOMENTE com o que está escrito no CONTEXTO abaixo, usando linguagem simples e no máximo 5 passos.
 

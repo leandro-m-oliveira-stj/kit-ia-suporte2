@@ -1,5 +1,5 @@
 # Kit IA para Centros de Suporte: prepara o Chatwoot na primeira execução.
-# Cria a conta da equipe, o usuário administrador, a caixa "Chat on-line" e o bot "Lia",
+# Cria a conta da equipe, o usuário administrador, a caixa "Chat on-line" e o bot "Lio",
 # e grava os dados que o conector e a página de teste precisam em /kit/config/chatwoot.json.
 # Pode ser executado de novo sem duplicar nada.
 require 'json'
@@ -31,8 +31,10 @@ end
 inbox.update!(enable_email_collect: false) # quem responde primeiro é o bot, não o pedido de e-mail
 InboxMember.find_or_create_by!(user_id: user.id, inbox_id: inbox.id)
 
-bot = AgentBot.find_by(name: 'Lia', account_id: account.id) ||
-      AgentBot.create!(name: 'Lia', description: 'Assistente virtual (Dify)', outgoing_url: BOT_URL, account: account)
+# Ambientes antigos têm o bot com o nome "Lia": reaproveita e renomeia para não criar um segundo
+bot = AgentBot.find_by(name: %w[Lio Lia], account_id: account.id) ||
+      AgentBot.create!(name: 'Lio', description: 'Assistente virtual (Dify)', outgoing_url: BOT_URL, account: account)
+bot.update!(name: 'Lio') if bot.name != 'Lio'
 bot.update!(outgoing_url: BOT_URL) if bot.outgoing_url != BOT_URL
 AgentBotInbox.find_or_create_by!(inbox_id: inbox.id, agent_bot_id: bot.id)
 
