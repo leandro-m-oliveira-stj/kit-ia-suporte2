@@ -10,7 +10,7 @@
    1. Cores e estilos ........ <style>, no topo do arquivo
    2. Faixa e cabeçalho ...... aviso vermelho, nome do portal e menu
    3. Boas-vindas ............ título grande e subtítulo
-   4. Experimente perguntar .. frases que o visitante clica para copiar
+   4. Experimente perguntar .. frases que o visitante clica para enviar ao chat
    5. Canais ................. cartões "Como falar com a Central"
    6. Canais especializados .. cartões menores
    7. Serviços ............... cartões com borda dourada
@@ -652,13 +652,13 @@
          ➕ PARA ACRESCENTAR: copie um bloco <div class="chip"> inteiro (de
          <div class="chip"> até o </div> dele) e cole logo depois de outro.
          ATENÇÃO: o texto do botão e o data-copiar precisam ser IGUAIS. O texto
-         é o que o visitante lê; o data-copiar é o que vai para a área de
-         transferência.
+         é o que o visitante lê; o data-copiar é a frase que o script envia ao
+         chat (se o envio falhar, ela vai para a área de transferência).
          ⛔ NÃO MUDE: class="copiar" e o nome data-copiar (o script procura por eles)
          e id="avisoCopia". -->
     <section id="experimente" aria-labelledby="t-exp">
       <h2 id="t-exp">Experimente perguntar</h2>
-      <p class="intro">Clique numa frase: ela é copiada e o chat abre. Cole no chat (Ctrl+V) e veja o caminho que o bot segue.</p>
+      <p class="intro">Clique numa frase: ela é enviada no chat e você vê o caminho que o bot segue.</p>
       <div class="chips">
         <div class="chip">
           <small>Saudação</small>
@@ -1101,6 +1101,9 @@
     mostrarAvisoChat("O chat ainda não está pronto; volte ao painel do kit e confira se tudo está ligado.");
   }
 
+  // Token do site do chat, guardado ao carregar o chat (o envio direto da seção 4 precisa dele)
+  let tokenDoChat = "";
+
   // Pergunta ao painel o token do site do chat; devolve "" se não conseguir
   async function buscarTokenDoChat() {
     // try/catch: se o painel estiver fora do ar, segue sem token e o aviso aparece depois
@@ -1117,6 +1120,7 @@
   async function ligarChat() {
     const token = await buscarTokenDoChat();
     if (!token) return avisarChatIndisponivel();
+    tokenDoChat = token;
 
     window.chatwootSettings = {
       locale: "pt_BR",
@@ -1136,7 +1140,7 @@
     document.body.appendChild(script);
   }
 
-  // ===== Botões de copiar (seções 4 e 8) =====
+  // ===== Botões de copiar e enviar (seções 4 e 8) =====
   // ⛔ o nome data-copiar nos botões (o script lê o texto que está nele)
 
   // Copia o texto para a área de transferência; devolve uma Promise
@@ -1163,17 +1167,56 @@
     });
   }
 
-  // Ao clicar num botão de copiar: copia, avisa o resultado e abre o chat
-  async function aoClicarCopiar(botao) {
+  // ===== Envio direto ao chat (seção 4) =====
+  // Usa a API interna do widget do Chatwoot (não documentada): serve só para o laboratório.
+
+  // Lê o cookie cw_conversation, que o SDK grava com o token do contato; "" se não existir
+  function lerTokenDaConversa() {
+    const par = document.cookie.split("; ").find(c => c.startsWith("cw_conversation="));
+    return par ? decodeURIComponent(par.slice("cw_conversation=".length)) : "";
+  }
+
+  // Envia a frase como mensagem do visitante; lança erro se faltar algo ou o POST falhar
+  async function enviarFraseAoChat(frase) {
+    const tokenDaConversa = lerTokenDaConversa();
+    if (!chatEstaPronto()) throw new Error("o chat ainda não carregou");
+    if (!tokenDoChat) throw new Error("sem website_token");
+    if (!tokenDaConversa) throw new Error("sem cookie cw_conversation");
+    const resposta = await fetch(
+      URL_DO_CHAT + "/api/v1/widget/messages?website_token=" + encodeURIComponent(tokenDoChat),
+      {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-Auth-Token": tokenDaConversa},
+        body: JSON.stringify({message: {content: frase, timestamp: new Date().toString(), referer_url: location.href}})
+      }
+    );
+    if (!resposta.ok) throw new Error("o chat respondeu HTTP " + resposta.status);
+  }
+
+  // Tenta enviar a frase direto ao chat; se não der, copia e abre o chat como antes
+  async function enviarOuCopiar(frase) {
+    try {
+      await enviarFraseAoChat(frase);
+      window.$chatwoot.toggle("open");
+      porId("avisoCopia").textContent = "Enviado: «" + frase + "»";
+    } catch (erro) {
+      // console.warn de propósito: diagnóstico útil para quem está testando o laboratório
+      console.warn("Envio direto ao chat falhou:", erro);
+      await copiarAvisarEAbrir(frase, "Não consegui enviar direto; copiei a frase: cole no chat (Ctrl+V).");
+    }
+  }
+
+  // Copia o texto, escreve o aviso do resultado e abre o chat
+  async function copiarAvisarEAbrir(texto, avisoDeSucesso) {
     let copiou = true;
     // try/catch: o navegador pode negar o acesso à área de transferência
     try {
-      await copiarTexto(botao.dataset.copiar);
+      await copiarTexto(texto);
     } catch (erro) {
       copiou = false;
     }
     porId("avisoCopia").textContent = copiou
-      ? "Copiado: cole no chat (Ctrl+V)."
+      ? avisoDeSucesso
       : "Não consegui copiar: selecione e copie a frase à mão.";
     abrirChatSePronto();
   }
@@ -1181,7 +1224,11 @@
   // Liga todos os elementos que têm data-copiar
   function ligarBotoesDeCopiar() {
     document.querySelectorAll("[data-copiar]").forEach(botao => {
-      botao.addEventListener("click", () => aoClicarCopiar(botao));
+      // Na seção 4 o clique envia ao chat; na tabela da seção 8 só copia
+      const enviaAoChat = Boolean(botao.closest("#experimente"));
+      botao.addEventListener("click", () => enviaAoChat
+        ? enviarOuCopiar(botao.dataset.copiar)
+        : copiarAvisarEAbrir(botao.dataset.copiar, "Copiado: cole no chat (Ctrl+V)."));
     });
   }
 
